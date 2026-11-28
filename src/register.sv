@@ -18,12 +18,8 @@ module Register (
                (RegWrite && WriteReg != 5'b0 && WriteReg == reg2) ? WriteData :
                Reg[reg2];
 
-    always_ff @(posedge clk or posedge rst) begin
-        if (rst) begin
-            for (int i = 0; i < 32; i++) begin
-                Reg[i] <= 32'b0;
-            end
-        end else if (RegWrite && WriteReg != 5'b0) begin
+    always_ff @(posedge clk) begin
+        if (RegWrite && WriteReg != 5'b0) begin
             Reg[WriteReg] <= WriteData;
         end
     end
