@@ -1,7 +1,8 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
 # Processor Architecture
-<img width="1600" height="930" alt="WhatsApp Image 2026-11-18 at 5 52 28 PM" src="https://github.com/user-attachments/assets/be49e957-5d5c-49c5-85f3-1fce54bd1ce7" />
+<img width="3704" height="2153" alt="Sunrise_Datapath drawio" src="https://github.com/user-attachments/assets/9ab82820-0a3b-4bd2-b8d4-9d0e16ec168e" />
+
 
 
 # Tiny Tapeout Verilog Project Template
