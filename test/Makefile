@@ -6,7 +6,10 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = project.v
+PROJECT_SOURCES = top_level.sv sunrise_core.sv alu.sv CU.sv ImmGen.sv BranchUnit.sv \
+                  ForwardDetectionUnit.sv HazardDetectionUnit.sv register.sv LSU.sv \
+                  IF_ID_Register.sv ID_EX_Reg.sv EX_Mem_Reg.sv Mem_WB_Reg.sv \
+                  fetch_unit.sv arbiter.sv QSPI.sv
 
 ifneq ($(GATES),yes)
 
@@ -34,7 +37,8 @@ endif
 # Allow sharing configuration between design and testbench via `include`:
 COMPILE_ARGS 		+= -I$(SRC_DIR)
 
-# Include the testbench sources:
+# Include the testbench sources (QSPI Pmod memory models + testbench):
+VERILOG_SOURCES += $(PWD)/qspi_flash_model.sv $(PWD)/qspi_psram_model.sv
 VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
 
