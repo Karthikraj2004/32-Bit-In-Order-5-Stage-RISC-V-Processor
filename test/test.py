@@ -13,6 +13,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
 
 PROG_DIR = Path(__file__).parent / "programs"
+MMIO_DIR = Path(__file__).parent / "mmio"
 GL = os.environ.get("GATES") == "yes"
 GL_TESTS = ["simple", "add", "sub", "lw", "sw", "lbu", "sh", "beq", "jal", "jalr", "lui", "sra"]
 CLK_NS = 40                      # 25 MHz
@@ -60,9 +61,9 @@ def read_tohost(dut):
     return v
 
 
-async def run_program(dut, name):
-    flash = load_hex(PROG_DIR / f"{name}.flash.hex")
-    psram = load_hex(PROG_DIR / f"{name}.psram.hex")
+async def run_program(dut, name, folder=PROG_DIR):
+    flash = load_hex(folder / f"{name}.flash.hex")
+    psram = load_hex(folder / f"{name}.psram.hex")
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 2)
     for a, b in flash.items():
@@ -134,3 +135,17 @@ async def test_rv32ui(dut):
     assert not failed, f"failed: {failed}"
     assert errors == 0, f"{errors} protocol errors reported by the memory models"
     assert contention == 0, "bus contention on the QSPI data lines"
+
+
+@cocotb.test()
+async def test_gpio(dut):
+    """GPIO at 0x0800_0000 (uo_out[7:4]) and ui_in read at 0x0800_0004 (program in test/mmio/gpio.S)."""
+    cocotb.start_soon(Clock(dut.clk, CLK_NS, unit="ns").start())
+    dut.ena.value = 1
+    dut.ui_in.value = 0x5A
+    t, cycles, err = await run_program(dut, "gpio", MMIO_DIR)
+    assert t == 1, ("timeout" if t is None else f"GPIO program failed at check {t >> 1}")
+    assert err == 0, f"{err} memory-protocol errors"
+    gpio = (int(dut.uo_out.value) >> 4) & 0xF
+    assert gpio == 0x9, f"uo_out[7:4] = {gpio:#x}, expected 0x9"
+    dut._log.info(f"GPIO program passed ({cycles} cycles), uo_out[7:4] = {gpio:#x}")
