@@ -26,11 +26,11 @@ module tt_um_sunrise_rv32i (
 
     // ------------------------------------------------------------------ core <-> arbiter <-> QSPI
     // core side
-    logic        core_ibus_req, core_ibus_ready;
+    logic        core_ibus_req, core_ibus_ready, is_mmio, arb_d_req, arb_d_ready;
     logic [31:0] core_ibus_addr, core_ibus_rdata;
     logic        core_dbus_req, core_dbus_we, core_dbus_ready;
     logic [1:0]  core_dbus_size;
-    logic [31:0] core_dbus_addr, core_dbus_wdata, core_dbus_rdata;
+    logic [31:0] core_dbus_addr, core_dbus_wdata, core_dbus_rdata, arb_d_rdata, mmio_rdata;
 
     // memory side (arbiter <-> QSPI)
     logic        m_req, m_we, m_ready;
@@ -38,8 +38,12 @@ module tt_um_sunrise_rv32i (
     logic [31:0] m_addr, m_wdata, m_rdata;
 
     // QSPI pins
-    logic [3:0]  sd_in, sd_out, sd_oe;
+    logic [3:0]  sd_in, sd_out, sd_oe, gpio_out;
     logic        sck, cs_flash_n, cs_ram_a_n, cs_ram_b_n, init_done;
+
+    assign arb_d_req = core_dbus_req & ~is_mmio;
+    assign core_dbus_ready = is_mmio ? core_dbus_req : arb_d_ready;
+    assign core_dbus_rdata = is_mmio ? mmio_rdata : arb_d_rdata;
 
     sunrise_core core_module (
         .clk(clk),
@@ -61,7 +65,7 @@ module tt_um_sunrise_rv32i (
         .clk(clk),
         .rst(rst),
         .i_req(core_ibus_req),
-        .d_req(core_dbus_req),
+        .d_req(arb_d_req),
         .d_we(core_dbus_we),
         .m_ready(m_ready),
         .d_size(core_dbus_size),
@@ -70,12 +74,12 @@ module tt_um_sunrise_rv32i (
         .d_wdata(core_dbus_wdata),
         .m_rdata(m_rdata),
         .i_ready(core_ibus_ready),
-        .d_ready(core_dbus_ready),
+        .d_ready(arb_d_ready),
         .m_req(m_req),
         .m_we(m_we),
         .m_size(m_size),
         .i_rdata(core_ibus_rdata),
-        .d_rdata(core_dbus_rdata),
+        .d_rdata(arb_d_rdata),
         .m_addr(m_addr),
         .m_wdata(m_wdata)
     );
@@ -102,6 +106,20 @@ module tt_um_sunrise_rv32i (
         .sd_oe(sd_oe)
     );
 
+    assign is_mmio = core_dbus_addr[27];
+
+    always_ff @(posedge clk or posedge rst) begin 
+        if (rst) begin 
+            gpio_out <= 4'b0;
+        end else begin
+            if (core_dbus_req & is_mmio & core_dbus_we & (core_dbus_addr[2] == 0)) begin 
+                gpio_out <= core_dbus_wdata[3:0];
+            end
+        end
+    end 
+
+    assign mmio_rdata = core_dbus_addr[2] ? {24'b0, ui_in} : {28'b0, gpio_out};
+
     // ------------------------------------------------------------------ pin mapping (QSPI Pmod on uio)
     //   uio[0] CS flash   uio[1] SD0   uio[2] SD1   uio[3] SCK
     //   uio[4] SD2        uio[5] SD3   uio[6] CS RAM A   uio[7] CS RAM B
@@ -113,10 +131,10 @@ module tt_um_sunrise_rv32i (
     assign uio_oe = rst ? 8'h00 : {1'b1, 1'b1, sd_oe[3], sd_oe[2], 1'b1, sd_oe[1], sd_oe[0], 1'b1};
 
     // ------------------------------------------------------------------ dedicated outputs
-    // uo_out[1] is reserved for a 'halted' flag (needs an output on sunrise_core); [7:4] reserved for GPIO later.
-    assign uo_out = {4'b0000, core_dbus_req, core_ibus_req, 1'b0, init_done};
+    // uo_out[1] is reserved for a 'halted' flag (needs an output on sunrise_core); [7:4] GPIO.
+    assign uo_out = {gpio_out, core_dbus_req, core_ibus_req, 1'b0, init_done};
 
     // unused inputs
-    wire _unused = &{ena, ui_in, uio_in[7:6], uio_in[3], uio_in[0], 1'b0};
+    wire _unused = &{ena, uio_in[7:6], uio_in[3], uio_in[0], 1'b0};
 
 endmodule
