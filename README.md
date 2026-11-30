@@ -3,6 +3,10 @@
 # Processor Architecture
 <img width="3704" height="2153" alt="Sunrise_Datapath drawio" src="https://github.com/user-attachments/assets/9ab82820-0a3b-4bd2-b8d4-9d0e16ec168e" />
 
+# Processor 2D GDS View
+<img width="10304" height="2258" alt="gds_render" src="https://github.com/user-attachments/assets/9358b4ab-b354-43dd-97fd-ed0d853df9c0" />
+
+
 
 
 # Tiny Tapeout Verilog Project Template
